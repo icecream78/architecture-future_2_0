@@ -1,0 +1,57 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Диаграмма автоматизации развертывания для компании Future 2.0
+
+Person(devops, "Инженер DevOps", "Управляет развертыванием инфраструктуры")
+
+System_Boundary(cloud_infrastructure, "Облачная инфраструктура") {
+    System_Boundary(vpc, "Виртуальная частная сеть (VPC)", "Изоляция сети")
+
+    System_Boundary(terraform_managed, "Компоненты, управляемые Terraform") {
+        System(network, "Сетевые компоненты", "VPC, подсети, таблицы маршрутизации, NAT-шлюз")
+        System(vm, "Виртуальные машины", "Вычислительные инстансы для сервисов")
+        System(disk, "Хранилище", "Постоянные диски, объектное хранилище")
+        System(security, "Группы безопасности/Брандмауэры", "Правила сетевой безопасности")
+        System(load_balancer, "Балансировщики нагрузки", "Распределение трафика")
+        System(database, "Управляемые базы данных", "Облачные сервисы баз данных")
+    }
+
+    System_Boundary(manual_setup, "Компоненты, настраиваемые вручную") {
+        System(app_config, "Конфигурация приложения", "Настройки приложения, флаги функций")
+        System(secrets, "Управление секретами", "API-ключи, пароли")
+        System(custom_scripts, "Пользовательские скрипты", "Скрипты, специфичные для приложения")
+        System(monitoring, "Инструменты мониторинга", "Пользовательские дашборды, оповещения")
+    }
+
+    System(container_registry, "Реестр контейнеров", "Хранилище Docker-образов")
+    System(kubernetes_cluster, "Кластер Kubernetes", "Оркестрация контейнеров")
+}
+
+System(terraform, "Terraform", "Infrastructure as Code")
+System(docker, "Docker", "Платформа контейнеризации")
+
+Rel(devops, terraform, "Использует", "Определение инфраструктуры")
+Rel(terraform, network, "Создает", "Инфраструктуру")
+Rel(terraform, vm, "Создает", "Инфраструктуру")
+Rel(terraform, disk, "Создает", "Инфраструктуру")
+Rel(terraform, security, "Создает", "Инфраструктуру")
+Rel(terraform, load_balancer, "Создает", "Инфраструктуру")
+Rel(terraform, database, "Создает", "Инфраструктуру")
+Rel(terraform, container_registry, "Создает", "Инфраструктуру")
+Rel(terraform, kubernetes_cluster, "Создает", "Инфраструктуру")
+
+Rel(terraform, docker, "Выполняется в", "Docker-контейнере")
+Rel(docker, terraform, "Оборачивает", "Terraform CLI")
+
+Rel(network, vm, "Соединяет", "Сетевая связь")
+Rel(vm, disk, "Подключает", "Постоянное хранилище")
+Rel(vm, load_balancer, "За", "Балансировка нагрузки")
+Rel(vm, database, "Соединяется с", "Доступ к данным")
+Rel(vm, container_registry, "Загружает образы из", "Образы контейнеров")
+Rel(kubernetes_cluster, container_registry, "Загружает образы из", "Образы контейнеров")
+
+note right of terraform_managed : Все компоненты инфраструктуры\nуправляются Terraform
+note right of manual_setup : Конфигурации уровня приложения\nи секреты настраиваются вручную
+
+@enduml
