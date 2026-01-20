@@ -26,6 +26,7 @@ System_Boundary(cloud_infrastructure, "Облачная инфраструкту
     }
 
     System_Boundary(integration_layer, "Интеграционный слой") {
+        System(camel_esb, "Apache Camel ESB", "Интеграционная шина с ETL, FLC и трансформациями")
         System(event_bus, "Событийная шина", "Облачный сервис интеграции (Kafka/EventHub)")
         System(api_gateway, "API Gateway", "Управление доступом к сервисам")
     }
@@ -36,6 +37,7 @@ System_Boundary(cloud_infrastructure, "Облачная инфраструкту
 
 System(on_premise_legacy, "Легаси-системы", "SQL Server 2008, PowerBuilder (временно)")
 
+Rel(camel_esb, api_gateway, "Маршрутизация", "Интеграция через Camel")
 Rel(api_gateway, ai_services, "Проксирует", "Медицинские услуги через ИИ")
 Rel(api_gateway, financial_services, "Проксирует", "Финансовые услуги")
 Rel(customer, api_gateway, "Использует", "Финансовые услуги")
@@ -45,8 +47,9 @@ Rel(financial_analyst, data_portal, "Получает", "Финансовую а
 Rel(data_analyst, data_portal, "Конструирует", "Отчеты по различным срезам")
 Rel(operator, data_portal, "Работает с", "Внутренней медицинской системой")
 
-Rel(financial_services, event_bus, "Публикует события", "Финансовые данные")
-Rel(ai_services, event_bus, "Публикует события", "Медицинские данные (без карт)")
+Rel(financial_services, camel_esb, "Интеграция", "Финансовые данные через Camel")
+Rel(ai_services, camel_esb, "Интеграция", "Медицинские данные через Camel")
+Rel(camel_esb, event_bus, "Публикует события", "Интеграция через Camel")
 Rel(event_bus, data_lake, "Направляет события", "Все данные")
 Rel(financial_dwh, data_lake, "Отгружает данные", "Финансовые данные")
 Rel(medical_dwh, data_lake, "Отгружает данные", "Медицинские данные (без карт)")
@@ -58,9 +61,11 @@ Rel(data_mart_med, data_portal, "Поставляет данные", "Медиц
 Rel(data_mart_general, data_portal, "Поставляет данные", "Кросс-доменная аналитика")
 Rel(data_portal, bi_tool, "Использует", "Для визуализации")
 
-Rel_R(on_premise_legacy, financial_dwh, "Миграция данных", "Финансовые данные из legacy")
-Rel_R(on_premise_legacy, medical_dwh, "Миграция данных", "Медицинские данные (без карт) из legacy")
+Rel_R(on_premise_legacy, camel_esb, "Интеграция с устаревшими системами", "ETL и FLC через Camel")
+Rel(camel_esb, financial_dwh, "Миграция данных", "Финансовые данные через Camel")
+Rel(camel_esb, medical_dwh, "Миграция данных", "Медицинские данные (без карт) через Camel")
 
+note bottom of camel_esb : Apache Camel обеспечивает ETL, FLC и интеграции
 note bottom of on_premise_legacy : Временное сосуществование с новой архитектурой
 note bottom of data_portal : Пользователи получают данные в пределах своего уровня доступа
 
